@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Products Catalog</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="snow-container" id="snow-container" aria-hidden="true"></div>
+  <div class="santa-runner" aria-hidden="true">
+    <span class="santa-sleigh">🦌🦌🎅</span>
+  </div>
+  <button type="button" id="gift-drop" class="gift-drop" aria-label="Open hourly gift box" title="Claim hourly gift code!">
+    <i class="bi bi-gift-fill"></i>
+  </button>
+  <div id="gift-modal" class="gift-modal" role="dialog" aria-modal="true" aria-labelledby="gift-title">
+    <div class="gift-modal-card">
+      <button type="button" id="gift-close" class="gift-close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <div class="gift-modal-icon"><i class="bi bi-gift-fill"></i></div>
+      <h2 id="gift-title">Hourly Gift Drop!</h2>
+      <p id="gift-desc">Use this code at checkout for a discount:</p>
+      <div class="gift-code-box">
+        <span id="gift-code">----</span>
+        <button type="button" id="gift-copy-btn"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <small id="gift-timer"></small>
+    </div>
+  </div>
+  <div class="xmas-lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <img id="brand-logo" alt="CH$NSTORE logo" />
+      </a>
+      <button
+        type="button"
+        id="burger-btn"
+        class="burger-btn"
+        aria-label="Toggle menu"
+        aria-expanded="false"
+      >
+        <i class="bi bi-list"></i>
+      </button>
+      <nav class="nav-links" id="nav-menu">
+        <button type="button" id="refresh-btn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+      </nav>
+    </div>
+  </header>
+  <main id="products">
+    <div class="page-bar">
+      <h1>Products</h1>
+      <input
+        type="search"
+        id="search-input"
+        class="search-input"
+        placeholder="Search products..."
+        aria-label="Search products"
+      />
+    </div>
+    <div id="status"></div>
+    <div id="grid"></div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
