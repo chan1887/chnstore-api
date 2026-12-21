@@ -3,6 +3,8 @@ const path = require("node:path");
 const { sendJson } = require("../utils/http");
 const handleItemsRoutes = require("./items.routes");
 const handleProductsRoutes = require("./products.routes");
+const handleAuthRoutes = require("./auth.routes");
+const handleOrdersRoutes = require("./orders.routes");
 
 async function router(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -117,6 +119,8 @@ async function router(req, res) {
     return sendJson(res, 400, { valid: false, error: "Invalid or expired gift code" });
   }
 
+  if (await handleAuthRoutes(req, res, pathname)) return;
+  if (await handleOrdersRoutes(req, res, pathname)) return;
   if (await handleItemsRoutes(req, res, pathname)) return;
   if (await handleProductsRoutes(req, res, pathname)) return;
 

@@ -291,6 +291,14 @@
                   </div>
                   <small id="gift-code-msg" style="font-size:0.8rem;"></small>
                 </div>
+                <div class="form-group">
+                  <label for="payment-method">Payment Method</label>
+                  <select id="payment-method" style="padding:0.65rem 0.85rem; border:1.5px solid #d1d5db; border-radius:8px; font-size:0.95rem; background:#fff;">
+                    <option value="cod">Cash on Delivery (COD)</option>
+                    <option value="khqr">KHQR / Bakong (pending)</option>
+                    <option value="stripe">Card / Stripe (pending)</option>
+                  </select>
+                </div>
                 <div class="total-box">
                   <span>Total</span>
                   <span id="order-total">$${unitPrice.toFixed(2)}</span>
@@ -368,23 +376,61 @@
           }
         });
 
-        document.getElementById("order-form").addEventListener("submit", (e) => {
+        document.getElementById("order-form").addEventListener("submit", async (e) => {
           e.preventDefault();
-          const name = escapeHtml(document.getElementById("buyer-name").value.trim());
-          const { q: qty, finalTotal } = computeTotal();
-          const total = finalTotal.toFixed(2);
-          container.innerHTML = `
-            <div class="buy-card order-success">
-              <i class="bi bi-check-circle-fill"></i>
-              <h2 style="margin:0.75rem 0 0.4rem;">Order Confirmed!</h2>
-              <p style="color:#4b5563; margin-bottom:1.25rem;">
-                Thank you, <strong>${name}</strong>! Your order for <strong>${qty} × ${escapeHtml(p.title)}</strong> (<strong>$${total}</strong>) has been placed.
-              </p>
-              <a href="/" class="buy-btn" style="text-decoration:none; max-width:220px; background:#2563eb; color:#fff;">
-                <i class="bi bi-shop"></i> Continue Shopping
-              </a>
-            </div>
-          `;
+          const submitBtn = e.target.querySelector("button[type='submit']");
+          const customerName = document.getElementById("buyer-name").value.trim();
+          const contact = document.getElementById("buyer-phone").value.trim();
+          const address = document.getElementById("buyer-address").value.trim();
+          const paymentMethod = document.getElementById("payment-method").value;
+          const giftCode = extraDiscountPercent > 0 ? giftInput.value.trim() : "";
+          const { q: qty } = computeTotal();
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Placing order...";
+
+          try {
+            const oRes = await fetch(`${API_BASE}/api/orders`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                productId: p.id,
+                qty,
+                customerName,
+                contact,
+                address,
+                giftCode,
+                paymentMethod,
+              }),
+            });
+            const data = await oRes.json();
+            if (!oRes.ok) {
+              alert(data.error || "Could not place order");
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = `<i class="bi bi-check2-circle"></i> Confirm Order`;
+              return;
+            }
+            const o = data.order;
+            container.innerHTML = `
+              <div class="buy-card order-success">
+                <i class="bi bi-check-circle-fill"></i>
+                <h2 style="margin:0.75rem 0 0.4rem;">Order #${escapeHtml(o.id)} Confirmed!</h2>
+                <p style="color:#4b5563; margin-bottom:0.5rem;">
+                  Thank you, <strong>${escapeHtml(o.customerName)}</strong>! Your order for <strong>${o.qty} × ${escapeHtml(o.productTitle)}</strong> (<strong>$${Number(o.total).toFixed(2)}</strong>) has been saved.
+                </p>
+                <p style="color:#6b7280; font-size:0.85rem; margin-bottom:1.25rem;">
+                  Payment: <strong>${escapeHtml(o.paymentMethod.toUpperCase())}</strong> (${escapeHtml(o.paymentStatus)}) · Remaining stock: <strong>${data.remainingStock}</strong>
+                </p>
+                <a href="index.html" class="buy-btn" style="text-decoration:none; max-width:220px; background:#2563eb; color:#fff;">
+                  <i class="bi bi-shop"></i> Continue Shopping
+                </a>
+              </div>
+            `;
+          } catch (err) {
+            alert("Network error placing order.");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="bi bi-check2-circle"></i> Confirm Order`;
+          }
         });
       } catch (err) {
         container.innerHTML = `<div class="buy-card"><p>Failed to load product: ${escapeHtml(err.message)}</p></div>`;

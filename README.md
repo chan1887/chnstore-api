@@ -1,37 +1,25 @@
-# Example JS API
+# CH$NSTORE API
 
-Zero-dependency REST API built with Node.js `node:http`.
+Zero-dependency full-stack Node.js e-commerce API and frontend.
 
-## Folder Structure
+## Features
+- **Persistent JSON Database** (`data/db.json` via `src/config/db.js`) — products and orders persist across restarts. On Render, point `DB_PATH` to a Persistent Disk (e.g., `/var/data/db.json`), or swap `src/config/db.js` for PostgreSQL/MongoDB.
+- **JWT Admin Auth** (`POST /api/auth/login`) — HMAC-SHA256 signed tokens protecting `POST`/`PUT`/`DELETE /api/products` and `GET /api/orders`.
+- **Real Orders & Stock Deduction** (`POST /api/orders`) — validates stock and hourly gift code server-side, saves the order, decrements product `qty`, and records `paymentMethod` (`cod`, `khqr`, `stripe`).
+- **Optimized Images (CDN)** — upload compressed product images to **Cloudinary** or **AWS S3** and save their `https://` URL in each product's `image` field.
+- **Automated Tests** — run `npm test` (uses Node's built-in `node:test` runner).
 
-```text
-api/
-├── src/
-│   ├── config/        # Environment & app configuration
-│   ├── controllers/   # Request handlers & validation
-│   ├── models/        # Data access (in-memory store)
-│   ├── routes/        # Route definitions
-│   ├── utils/         # Shared HTTP helpers
-│   ├── app.js         # HTTP server & error handling
-│   └── server.js      # Entry point
-├── .env.example
-├── .gitignore
-├── package.json
-└── README.md
-```
+## Environment Variables
+See `.env.example`:
+- `PORT` (default `3000`)
+- `JWT_SECRET` (set a long random secret in production)
+- `ADMIN_EMAIL` (default `admin@chnstore.com`)
+- `ADMIN_PASSWORD` (default `admin1234`)
+- `DB_PATH` (optional custom path for `db.json`)
 
 ## Scripts
-
 ```powershell
-npm start   # Start the server
-npm run dev # Start with auto-reload (Node 18.11+)
+npm start   # Start server
+npm run dev # Auto-reload in development
+npm test    # Run automated API tests
 ```
-
-## Endpoints
-
-- `GET /health`
-- `GET /api/items`
-- `GET /api/items/:id`
-- `POST /api/items`
-- `PUT /api/items/:id`
-- `DELETE /api/items/:id`
