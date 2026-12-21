@@ -1,5 +1,5 @@
 const API_BASE =
-  window.location.port === "3000" ? "" : "http://localhost:3000";
+  window.location.port === "5500" ? "http://localhost:3000" : "";
 const API_URL = `${API_BASE}/api/products`;
 const MENU_URL = `${API_BASE}/api/menu`;
 let allProducts = [];
