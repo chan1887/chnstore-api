@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — CH$NSTORE</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .site-header .nav-links { display: flex !important; position: static !important; width: auto !important; border: none !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; flex-direction: row !important; }
+    .admin-wrap { padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
+    .panel { background: #fff; border-radius: 14px; padding: 1.25rem; box-shadow: 0 4px 16px rgba(0,0,0,0.06); margin-bottom: 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
+    .form-grid input { padding: 0.55rem 0.75rem; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.6rem; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    .table-scroll { overflow-x: auto; }
+    .danger-btn { background: #dc2626; padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+    .danger-btn:hover { background: #b91c1c; }
+    .secondary-btn { background: #6b7280; padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><img id="brand-logo" alt="CH$NSTORE logo" /></a>
+      <nav class="nav-links">
+        <a href="index.html"><i class="bi bi-shop"></i> Store</a>
+        <button type="button" id="logout-btn" class="secondary-btn" style="display:none;">Logout</button>
+      </nav>
+    </div>
+  </header>
+  <main class="admin-wrap">
+    <div id="login-panel" class="panel" style="max-width:400px; margin:2rem auto;">
+      <h2 style="margin-bottom:0.75rem;"><i class="bi bi-shield-lock"></i> Admin Login</h2>
+      <form id="login-form" style="display:flex; flex-direction:column; gap:0.75rem;">
+        <input id="admin-email" type="email" placeholder="admin@chnstore.com" required style="padding:0.6rem; border:1.5px solid #d1d5db; border-radius:8px;" />
+        <input id="admin-password" type="password" placeholder="Password" required style="padding:0.6rem; border:1.5px solid #d1d5db; border-radius:8px;" />
+        <button type="submit">Login</button>
+        <small id="login-error" style="color:#dc2626;"></small>
+      </form>
+    </div>
+
+    <div id="dashboard" style="display:none;">
+      <div class="panel">
+        <h2><i class="bi bi-plus-circle"></i> Add / Restock Product</h2>
+        <form id="add-product-form">
+          <div class="form-grid">
+            <input id="p-title" placeholder="Title" required />
+            <input id="p-desc" placeholder="Description" />
+            <input id="p-qty" type="number" min="0" placeholder="Qty" required />
+            <input id="p-price" type="number" min="0" step="0.01" placeholder="Price ($)" required />
+            <input id="p-discount" type="number" min="0" max="100" placeholder="Discount %" value="0" />
+            <input id="p-image" placeholder="Image URL" />
+          </div>
+          <button type="submit"><i class="bi bi-check2"></i> Save Product</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2><i class="bi bi-box-seam"></i> Products</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ID</th><th>Title</th><th>Price</th><th>Discount</th><th>Qty</th><th>Action</th></tr></thead>
+            <tbody id="admin-products"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><i class="bi bi-receipt"></i> Incoming Orders</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ID</th><th>Product</th><th>Qty</th><th>Total</th><th>Payment</th><th>Customer</th></tr></thead>
+            <tbody id="admin-orders"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const API_BASE = window.location.port === "5500" ? "http://localhost:3000" : "";
+    document.getElementById("brand-logo").src = `${API_BASE}/images/logo.png`;
+    let token = localStorage.getItem("chnstore_admin_token") || "";
+
+    function esc(v) { return String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"); }
+
+    function setLoggedIn(isIn) {
+      document.getElementById("login-panel").style.display = isIn ? "none" : "block";
+      document.getElementById("dashboard").style.display = isIn ? "block" : "none";
+      document.getElementById("logout-btn").style.display = isIn ? "inline-flex" : "none";
+    }
+
+    async function loadDashboard() {
+      const [pRes, oRes] = await Promise.all([
+        fetch(`${API_BASE}/api/products`),
+        fetch(`${API_BASE}/api/orders`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (oRes.status === 401 || oRes.status === 403) {
+        token = "";
+        localStorage.removeItem("chnstore_admin_token");
+        setLoggedIn(false);
+        return;
+      }
+      const products = await pRes.json();
+      const orders = await oRes.json();
+      document.getElementById("admin-products").innerHTML = products.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${esc(p.title)}</td>
+          <td>$${Number(p.finalPrice).toFixed(2)}</td>
+          <td>${p.discount}%</td>
+          <td>${p.qty}</td>
+          <td><button class="danger-btn" onclick="deleteProd(${p.id})"><i class="bi bi-trash"></i></button></td>
+        </tr>
+      `).join("");
+      document.getElementById("admin-orders").innerHTML = orders.length
+        ? orders.map(o => `
+            <tr>
+              <td>#${o.id}</td>
+              <td>${esc(o.productTitle)}</td>
+              <td>${o.qty}</td>
+              <td>$${Number(o.total).toFixed(2)}</td>
+              <td>${esc(o.paymentMethod.toUpperCase())} (${esc(o.paymentStatus)})</td>
+              <td>${esc(o.customerName)} · ${esc(o.contact)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" style="color:#6b7280;">No orders yet.</td></tr>`;
+    }
+
+    async function deleteProd(id) {
+      if (!confirm("Delete product #" + id + "?")) return;
+      await fetch(`${API_BASE}/api/products/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      loadDashboard();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("admin-email").value.trim(),
+          password: document.getElementById("admin-password").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.error || "Login failed"; return; }
+      token = data.token;
+      localStorage.setItem("chnstore_admin_token", token);
+      setLoggedIn(true);
+      loadDashboard();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      token = "";
+      localStorage.removeItem("chnstore_admin_token");
+      setLoggedIn(false);
+    });
+
+    document.getElementById("add-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/api/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title: document.getElementById("p-title").value.trim(),
+          description: document.getElementById("p-desc").value.trim(),
+          qty: Number(document.getElementById("p-qty").value),
+          price: Number(document.getElementById("p-price").value),
+          discount: Number(document.getElementById("p-discount").value) || 0,
+          image: document.getElementById("p-image").value.trim(),
+        }),
+      });
+      if (res.ok) { e.target.reset(); loadDashboard(); }
+    });
+
+    if (token) { setLoggedIn(true); loadDashboard(); }
+  </script>
+</body>
+</html>

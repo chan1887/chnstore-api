@@ -175,7 +175,7 @@ async function loadMenu() {
       </a>
     `).join("");
 
-    nav.innerHTML = `${linksHtml}<button type="button" id="refresh-btn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>`;
+    nav.innerHTML = `${linksHtml}<a href="builder.html"><i class="bi bi-cpu"></i> PC Builder</a><a href="admin.html"><i class="bi bi-shield-lock"></i> Admin</a><button type="button" id="refresh-btn"><i class="bi bi-arrow-clockwise"></i> Refresh</button>`;
     const refreshBtn = document.getElementById("refresh-btn");
     if (refreshBtn) refreshBtn.addEventListener("click", loadProducts);
 

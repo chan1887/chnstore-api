@@ -1,6 +1,7 @@
 const productsModel = require("../models/products.model");
 const ordersModel = require("../models/orders.model");
 const { sendJson, readJsonBody } = require("../utils/http");
+const { sendTelegramAlert } = require("../utils/telegram");
 
 function getActiveGift() {
   const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
@@ -72,13 +73,39 @@ async function createOrder(req, res) {
     paymentStatus: total === 0 ? "paid" : "pending",
   });
 
+  // Send Telegram alert asynchronously (no-op if TELEGRAM_BOT_TOKEN/CHAT_ID not set)
+  sendTelegramAlert(
+    `<b>New Order #${order.id}</b>\n${order.qty}x ${order.productTitle}\nTotal: $${order.total.toFixed(2)}\nPayment: ${order.paymentMethod.toUpperCase()} (${order.paymentStatus})\nCustomer: ${order.customerName} (${order.contact})`
+  );
+
   sendJson(res, 201, {
     order,
     remainingStock: stockResult.product.qty,
+    khqrPayload: order.paymentMethod === "khqr"
+      ? `KHQR|CHNSTORE|ORDER:${order.id}|USD:${order.total.toFixed(2)}`
+      : null,
   });
+}
+
+async function paymentWebhook(req, res) {
+  const body = await readJsonBody(req);
+  const orderId = Number(body.orderId);
+  const status = body.status === "paid" ? "paid" : "pending";
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return sendJson(res, 400, { error: "Valid 'orderId' is required" });
+  }
+  const updated = ordersModel.updatePaymentStatus(orderId, status);
+  if (!updated) {
+    return sendJson(res, 404, { error: "Order not found" });
+  }
+  if (status === "paid") {
+    sendTelegramAlert(`<b>Order #${updated.id} PAID</b> ($${Number(updated.total).toFixed(2)})`);
+  }
+  sendJson(res, 200, { order: updated });
 }
 
 module.exports = {
   listOrders,
   createOrder,
+  paymentWebhook,
 };

@@ -13,6 +13,11 @@ async function handleOrdersRoutes(req, res, pathname) {
     return true;
   }
 
+  if (req.method === "POST" && pathname === "/api/payments/webhook") {
+    await ordersController.paymentWebhook(req, res);
+    return true;
+  }
+
   return false;
 }
 

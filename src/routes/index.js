@@ -45,6 +45,26 @@ async function router(req, res) {
     return res.end(html);
   }
 
+  if (req.method === "GET" && (pathname === "/admin" || pathname === "/admin.html")) {
+    const filePath = path.join(__dirname, "../../public/admin.html");
+    const html = fs.readFileSync(filePath, "utf8");
+    res.writeHead(200, {
+      ...htmlHeaders,
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https: data:; connect-src 'self' http://localhost:3000;",
+    });
+    return res.end(html);
+  }
+
+  if (req.method === "GET" && (pathname === "/builder" || pathname === "/builder.html")) {
+    const filePath = path.join(__dirname, "../../public/builder.html");
+    const html = fs.readFileSync(filePath, "utf8");
+    res.writeHead(200, {
+      ...htmlHeaders,
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https: data:; connect-src 'self' http://localhost:3000;",
+    });
+    return res.end(html);
+  }
+
   if (req.method === "GET" && (pathname === "/styles.css" || pathname === "/app.js")) {
     const fileName = pathname.slice(1);
     const filePath = path.join(__dirname, "../../public", fileName);

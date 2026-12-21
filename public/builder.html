@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Build Compatibility Checker — CH$NSTORE</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .site-header .nav-links { display: flex !important; position: static !important; width: auto !important; border: none !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; flex-direction: row !important; }
+    .builder-wrap { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+    .builder-card { background: #fff; border-radius: 14px; padding: 1.5rem; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+    .slot { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+    .slot label { font-weight: 600; font-size: 0.9rem; }
+    .slot select { padding: 0.65rem; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; background: #fff; }
+    .result-box { margin-top: 1rem; padding: 1rem; border-radius: 10px; font-size: 0.95rem; }
+    .ok { background: #dcfce7; color: #166534; }
+    .warn { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><img id="brand-logo" alt="CH$NSTORE logo" /></a>
+      <nav class="nav-links"><a href="index.html"><i class="bi bi-arrow-left"></i> Store</a></nav>
+    </div>
+  </header>
+  <main class="builder-wrap">
+    <div class="builder-card">
+      <h1 style="margin-bottom:0.25rem;"><i class="bi bi-cpu"></i> PC Build Compatibility Checker</h1>
+      <p style="color:#6b7280; margin-bottom:1.25rem;">Pick your parts to check socket, RAM type, and wattage.</p>
+      <div class="slot"><label for="cpu-sel">CPU</label><select id="cpu-sel"><option value="am5-120">AMD Ryzen 7 7800X3D (AM5, 120W)</option><option value="lga1700-125">Intel Core i7-14700K (LGA1700, 125W)</option></select></div>
+      <div class="slot"><label for="mobo-sel">Motherboard</label><select id="mobo-sel"><option value="am5-ddr5">ASUS ROG Strix B650 (AM5, DDR5)</option><option value="lga1700-ddr5">ASUS Z790 (LGA1700, DDR5)</option><option value="am4-ddr4">B550 Motherboard (AM4, DDR4)</option></select></div>
+      <div class="slot"><label for="ram-sel">RAM</label><select id="ram-sel"><option value="ddr5">Corsair Vengeance 32GB DDR5</option><option value="ddr4">16GB DDR4 Kit</option></select></div>
+      <div class="slot"><label for="gpu-sel">GPU</label><select id="gpu-sel"><option value="200">RTX 4070 12GB (200W)</option><option value="450">RTX 4090 24GB (450W)</option></select></div>
+      <div class="slot"><label for="psu-sel">Power Supply (PSU)</label><select id="psu-sel"><option value="850">Seasonic Focus GX-850 (850W)</option><option value="550">Budget 550W PSU</option></select></div>
+      <button type="button" id="check-btn"><i class="bi bi-check2-circle"></i> Check Compatibility</button>
+      <div id="result"></div>
+    </div>
+  </main>
+  <script>
+    const API_BASE = window.location.port === "5500" ? "http://localhost:3000" : "";
+    document.getElementById("brand-logo").src = `${API_BASE}/images/logo.png`;
+    document.getElementById("check-btn").addEventListener("click", () => {
+      const [cpuSock, cpuW] = document.getElementById("cpu-sel").value.split("-");
+      const [moboSock, moboRam] = document.getElementById("mobo-sel").value.split("-");
+      const ramType = document.getElementById("ram-sel").value;
+      const gpuW = Number(document.getElementById("gpu-sel").value);
+      const psuW = Number(document.getElementById("psu-sel").value);
+      const neededW = Number(cpuW) + gpuW + 150;
+      const issues = [];
+      if (cpuSock !== moboSock) issues.push(`CPU socket (${cpuSock.toUpperCase()}) does not match motherboard (${moboSock.toUpperCase()}).`);
+      if (ramType !== moboRam) issues.push(`RAM type (${ramType.toUpperCase()}) does not match motherboard (${moboRam.toUpperCase()}).`);
+      if (psuW < neededW) issues.push(`PSU (${psuW}W) may be underpowered — recommended at least ${neededW}W.`);
+      const el = document.getElementById("result");
+      el.className = `result-box ${issues.length ? "warn" : "ok"}`;
+      el.innerHTML = issues.length
+        ? `<strong>Issues Found:</strong><ul style="margin:0.4rem 0 0 1.2rem;">${issues.map(i => `<li>${i}</li>`).join("")}</ul>`
+        : `<strong><i class="bi bi-check-circle-fill"></i> All Compatible!</strong> Estimated load: ~${neededW}W (PSU: ${psuW}W).`;
+    });
+  </script>
+</body>
+</html>
